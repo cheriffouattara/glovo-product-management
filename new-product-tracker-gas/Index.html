@@ -1,0 +1,627 @@
+<!-- ==========================================================================
+     GLOVO CI - NEW PRODUCT SALES TRACKER  |  Interface unique
+     Auto-suffisante : CSS et JS inline, aucune dependance externe.
+     ========================================================================== -->
+<meta charset="utf-8">
+<style>
+  :root {
+    --green:   #00A082;
+    --green-d: #007A63;
+    --yellow:  #FFC244;
+    --ink:     #16211F;
+    --muted:   #6B7B78;
+    --line:    #E2E9E7;
+    --bg:      #F5F8F7;
+    --card:    #FFFFFF;
+    --red:     #D64545;
+    --red-bg:  #FDECEC;
+    --amber:   #B87503;
+    --amber-bg:#FFF4DF;
+    --ok-bg:   #E6F5F1;
+    --grey-bg: #EEF1F0;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+  }
+
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 20px 24px 60px; }
+
+  /* --- En-tete ---------------------------------------------------------- */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 10px; flex: none;
+    background: var(--yellow); color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 17px; letter-spacing: -.5px;
+  }
+  h1 { margin: 0; font-size: 19px; letter-spacing: -.3px; }
+  .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+
+  /* --- Boutons ---------------------------------------------------------- */
+  button {
+    font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); padding: 9px 14px;
+    transition: background .12s, border-color .12s, opacity .12s;
+  }
+  button:hover:not(:disabled) { border-color: var(--muted); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--green); border-color: var(--green); color: #fff; font-weight: 600;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--green-d); border-color: var(--green-d); }
+  .btn-danger { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* --- Onglets ---------------------------------------------------------- */
+  nav.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  nav.tabs button {
+    border: none; background: none; border-radius: 0; padding: 10px 16px;
+    color: var(--muted); font-weight: 600; border-bottom: 2px solid transparent;
+  }
+  nav.tabs button.active { color: var(--green); border-bottom-color: var(--green); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* --- Cartes KPI ------------------------------------------------------- */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+          gap: 12px; margin-bottom: 18px; }
+  .kpi {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; cursor: pointer; text-align: left;
+  }
+  .kpi:hover { border-color: var(--green); }
+  .kpi.active { border-color: var(--green); box-shadow: 0 0 0 2px rgba(0,160,130,.15); }
+  .kpi .n { font-size: 26px; font-weight: 700; letter-spacing: -.6px; }
+  .kpi .l { font-size: 11.5px; color: var(--muted); text-transform: uppercase;
+            letter-spacing: .4px; margin-top: 2px; }
+  .kpi .h { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+  /* --- Cartes generiques ------------------------------------------------ */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 15px; letter-spacing: -.2px; }
+  .card h3 { margin: 18px 0 8px; font-size: 13.5px; color: var(--muted);
+             text-transform: uppercase; letter-spacing: .5px; }
+
+  /* --- Tableaux --------------------------------------------------------- */
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; background: var(--card); }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line);
+           white-space: nowrap; vertical-align: top; }
+  th { background: var(--grey-bg); font-size: 11.5px; text-transform: uppercase;
+       letter-spacing: .4px; color: var(--muted); position: sticky; top: 0; }
+  tbody tr:hover { background: #FAFCFB; }
+  td.wrap-cell { white-space: normal; min-width: 260px; max-width: 460px;
+                 color: var(--muted); font-size: 12.5px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          font-size: 12px; }
+
+  /* --- Pastilles de statut ---------------------------------------------- */
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 999px;
+         font-size: 11.5px; font-weight: 600; letter-spacing: .2px; }
+  .tag-KEPT         { background: var(--ok-bg);   color: var(--green-d); }
+  .tag-DISCONTINUED { background: var(--red-bg);  color: var(--red); }
+  .tag-EXTENDED     { background: var(--amber-bg);color: var(--amber); }
+  .tag-PENDING      { background: var(--grey-bg); color: var(--muted); }
+  .tag-ERROR        { background: #F3E8FF;        color: #7A3FBF; }
+  .flag { display: inline-block; margin-left: 6px; font-size: 11px; color: var(--red); }
+
+  /* --- Divers ----------------------------------------------------------- */
+  input[type=search], select {
+    font: inherit; padding: 8px 11px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--card); color: var(--ink);
+  }
+  input[type=search] { min-width: 240px; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+             margin-bottom: 12px; }
+  .spacer { flex: 1; }
+  .note { background: var(--amber-bg); border: 1px solid #F3D9A5; color: #6B4B00;
+          border-radius: 10px; padding: 11px 14px; font-size: 12.5px; margin-bottom: 14px; }
+  .error { background: var(--red-bg); border: 1px solid #F3C6C6; color: #8A2020;
+           border-radius: 10px; padding: 14px 16px; font-size: 13px; }
+  .error b { display: block; margin-bottom: 5px; }
+  .loading { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .spinner { width: 26px; height: 26px; border: 3px solid var(--line);
+             border-top-color: var(--green); border-radius: 50%;
+             animation: spin .8s linear infinite; margin: 0 auto 14px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .empty { text-align: center; padding: 40px; color: var(--muted); }
+  .rule { display: grid; grid-template-columns: 190px 1fr; gap: 10px 18px;
+          font-size: 13px; }
+  .rule dt { font-weight: 600; }
+  .rule dd { margin: 0; color: var(--muted); }
+  .kv { font-size: 12.5px; color: var(--muted); }
+  .kv b { color: var(--ink); font-weight: 600; }
+  .ok-dot  { color: var(--green); font-weight: 700; }
+  .bad-dot { color: var(--red);   font-weight: 700; }
+</style>
+
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo">G</div>
+      <div>
+        <h1>New Product Tracker - Arbitrage 30 jours</h1>
+        <div class="sub" id="sourceLine">Chargement de la source...</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button id="btnReload" class="btn-primary" onclick="loadAnalysis()">Actualiser</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button id="tab-arbitrage" class="active" onclick="showTab('arbitrage')">Arbitrage</button>
+    <button id="tab-structure" onclick="showTab('structure')">Structure du fichier</button>
+    <button id="tab-regles" onclick="showTab('regles')">Regles appliquees</button>
+  </nav>
+
+  <!-- ===================== ONGLET ARBITRAGE ============================= -->
+  <div id="panel-arbitrage" class="panel active">
+    <div id="analysisState" class="loading">
+      <div class="spinner"></div>
+      Lecture du tracker et arbitrage en cours...
+    </div>
+
+    <div id="analysisBody" style="display:none">
+      <div id="warnings"></div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="toolbar">
+        <input type="search" id="search" placeholder="Rechercher un SKU, un produit..."
+               oninput="renderRows()">
+        <select id="anomalyFilter" onchange="renderRows()">
+          <option value="">Toutes les lignes</option>
+          <option value="missing">Semaines manquantes au fichier</option>
+          <option value="duplicate">SKU en doublon</option>
+          <option value="invalid">Cellules de ventes illisibles</option>
+        </select>
+        <span class="spacer"></span>
+        <button class="btn-danger" id="btnCsvDisc" onclick="exportCsv('discontinued')">
+          Export CSV a delister
+        </button>
+        <button id="btnCsvExt" onclick="exportCsv('extended')">Export CSV rallonges</button>
+        <button id="btnCsvFull" onclick="exportCsv('full')">Export CSV complet</button>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Produit</th>
+              <th>Entree stock</th>
+              <th>Cycle</th>
+              <th class="num">Ventes 4 sem.</th>
+              <th class="num">Cumul 6 sem.</th>
+              <th>Statut</th>
+              <th>Motif</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="kv" id="rowCount" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <!-- ===================== ONGLET STRUCTURE ============================= -->
+  <div id="panel-structure" class="panel">
+    <div class="card">
+      <h2>Cartographie du classeur</h2>
+      <p class="kv">Lecture reelle du fichier source, onglet par onglet et colonne
+      par colonne. Sert a verifier ce que le moteur voit avant de faire confiance
+      a un verdict.</p>
+      <div class="btn-row">
+        <button class="btn-primary" id="btnStructure" onclick="loadStructure()">
+          Analyser la structure
+        </button>
+      </div>
+    </div>
+    <div id="structureOut"></div>
+  </div>
+
+  <!-- ===================== ONGLET REGLES =============================== -->
+  <div id="panel-regles" class="panel">
+    <div class="card">
+      <h2>Regle d'arbitrage</h2>
+      <dl class="rule" id="ruleList"></dl>
+      <h3>Sequence</h3>
+      <p class="kv" id="ruleNarrative"></p>
+    </div>
+    <div class="card">
+      <h2>Resolution des colonnes</h2>
+      <p class="kv">Aucun index de colonne n'est ecrit en dur dans la logique
+      metier. A chaque execution, le moteur retrouve les colonnes par leur
+      libelle. Voici ce qu'il a resolu lors du dernier chargement.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Champ</th><th>Colonne</th><th>En-tete lu</th><th>Methode</th></tr></thead>
+          <tbody id="colDiag"></tbody>
+        </table>
+      </div>
+      <h3>Colonnes de ventes hebdomadaires detectees</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Colonne</th><th>En-tete</th><th>Semaine interpretee</th><th>Annee</th></tr></thead>
+          <tbody id="weekDiag"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ==========================================================================
+   Etat client
+   ========================================================================== */
+var ANALYSIS = null;
+var FILTER_STATUS = '';
+
+var STATUS_LABEL = {
+  KEPT: 'Maintenu',
+  DISCONTINUED: 'A delister',
+  EXTENDED: 'Rallonge',
+  PENDING: 'En cours',
+  ERROR: 'Erreur'
+};
+
+/* ==========================================================================
+   Navigation
+   ========================================================================== */
+function showTab(name) {
+  ['arbitrage', 'structure', 'regles'].forEach(function (t) {
+    document.getElementById('panel-' + t).className = 'panel' + (t === name ? ' active' : '');
+    document.getElementById('tab-' + t).className = (t === name ? 'active' : '');
+  });
+}
+
+/* ==========================================================================
+   Chargement de l'arbitrage
+   ========================================================================== */
+function loadAnalysis() {
+  document.getElementById('analysisState').style.display = '';
+  document.getElementById('analysisState').innerHTML =
+    '<div class="spinner"></div>Lecture du tracker et arbitrage en cours...';
+  document.getElementById('analysisBody').style.display = 'none';
+  document.getElementById('btnReload').disabled = true;
+
+  google.script.run
+    .withSuccessHandler(onAnalysis)
+    .withFailureHandler(function (err) { showFatal(err.message || String(err)); })
+    .getAnalysis();
+}
+
+function onAnalysis(res) {
+  document.getElementById('btnReload').disabled = false;
+
+  if (!res || !res.ok) {
+    showFatal(res ? res.error : 'Reponse vide du serveur.');
+    return;
+  }
+  ANALYSIS = res;
+
+  document.getElementById('sourceLine').textContent =
+    res.source.spreadsheetName + ' / onglet "' + res.source.sheetName +
+    '" (gid ' + res.source.sheetGid + ') - en-tete ligne ' + res.source.headerRow +
+    ' - semaine courante ' + res.currentWeek +
+    ' - derniere semaine cloturee ' + res.lastClosedWeek;
+
+  renderWarnings();
+  renderKpis();
+  renderRows();
+  renderRules();
+
+  document.getElementById('analysisState').style.display = 'none';
+  document.getElementById('analysisBody').style.display = '';
+}
+
+function showFatal(message) {
+  document.getElementById('btnReload').disabled = false;
+  document.getElementById('analysisBody').style.display = 'none';
+  var el = document.getElementById('analysisState');
+  el.style.display = '';
+  el.className = '';
+  el.innerHTML = '<div class="error"><b>Le tracker n\'a pas pu etre lu.</b>' +
+                 escapeHtml(message) + '</div>';
+}
+
+/* ==========================================================================
+   Rendu
+   ========================================================================== */
+function renderWarnings() {
+  var out = [];
+  (ANALYSIS.warnings || []).forEach(function (w) {
+    out.push('<div class="note">' + escapeHtml(w) + '</div>');
+  });
+
+  var s = ANALYSIS.summary;
+  var anomalies = [];
+  if (s.withMissingWeeks) {
+    anomalies.push(s.withMissingWeeks + ' SKU dont la fenetre d\'evaluation ' +
+      'porte sur des semaines absentes du fichier : leur cumul est ' +
+      'sous-estime et le verdict n\'est pas fiable tant que ces colonnes ' +
+      'ne sont pas ajoutees.');
+  }
+  if (s.duplicates) {
+    anomalies.push(s.duplicates + ' ligne(s) portant un SKU deja present. ' +
+      'Les exports CSV dedoublonnent, mais les cumuls restent calcules ligne a ligne.');
+  }
+  if (s.withInvalidCells) {
+    anomalies.push(s.withInvalidCells + ' SKU avec au moins une cellule de ventes ' +
+      'non numerique, comptee comme zero.');
+  }
+  if (s.error) {
+    anomalies.push(s.error + ' SKU dont la semaine d\'entree en stock est illisible. ' +
+      'Ils sont exclus de tout arbitrage.');
+  }
+  if (anomalies.length) {
+    out.push('<div class="note"><b>Points de vigilance sur la donnee</b><ul style="margin:6px 0 0;padding-left:18px">' +
+      anomalies.map(function (a) { return '<li>' + escapeHtml(a) + '</li>'; }).join('') +
+      '</ul></div>');
+  }
+  document.getElementById('warnings').innerHTML = out.join('');
+}
+
+function renderKpis() {
+  var s = ANALYSIS.summary;
+  var cards = [
+    { key: '',             n: s.total,        l: 'SKU suivis',  h: 'Toutes lignes confondues' },
+    { key: 'DISCONTINUED', n: s.discontinued, l: 'A delister',  h: 'Moins de ' + ANALYSIS.config.thresholdDiscontinue + ' ventes, ou rallonge ratee' },
+    { key: 'EXTENDED',     n: s.extended,     l: 'Rallonge',    h: 'Entre ' + ANALYSIS.config.thresholdDiscontinue + ' et ' + ANALYSIS.config.thresholdKeep + ' ventes' },
+    { key: 'KEPT',         n: s.kept,         l: 'Maintenus',   h: ANALYSIS.config.thresholdKeep + ' ventes ou plus' },
+    { key: 'PENDING',      n: s.pending,      l: 'Cycle en cours', h: 'Verdict pas encore du' },
+    { key: 'ERROR',        n: s.error,        l: 'Illisibles',  h: 'Semaine d\'entree non exploitable' }
+  ];
+  document.getElementById('kpis').innerHTML = cards.map(function (c) {
+    return '<div class="kpi' + (FILTER_STATUS === c.key ? ' active' : '') +
+           '" onclick="setStatusFilter(\'' + c.key + '\')">' +
+           '<div class="n">' + c.n + '</div>' +
+           '<div class="l">' + escapeHtml(c.l) + '</div>' +
+           '<div class="h">' + escapeHtml(c.h) + '</div></div>';
+  }).join('');
+}
+
+function setStatusFilter(key) {
+  FILTER_STATUS = (FILTER_STATUS === key) ? '' : key;
+  renderKpis();
+  renderRows();
+}
+
+function renderRows() {
+  if (!ANALYSIS) return;
+  var term = document.getElementById('search').value.trim().toLowerCase();
+  var anomaly = document.getElementById('anomalyFilter').value;
+
+  var rows = ANALYSIS.rows.filter(function (r) {
+    if (FILTER_STATUS && r.status !== FILTER_STATUS) return false;
+    if (anomaly === 'missing' && !(r.missingWeeks && r.missingWeeks.length)) return false;
+    if (anomaly === 'duplicate' && !r.duplicate) return false;
+    if (anomaly === 'invalid' && !(r.invalidCells && r.invalidCells.length)) return false;
+    if (term) {
+      var hay = (r.sku + ' ' + r.productName + ' ' + r.category + ' ' +
+                 r.supplier + ' ' + r.store).toLowerCase();
+      if (hay.indexOf(term) === -1) return false;
+    }
+    return true;
+  });
+
+  var tbody = document.getElementById('rows');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">Aucune ligne pour ce filtre.</td></tr>';
+  } else {
+    tbody.innerHTML = rows.map(function (r) {
+      var flags = '';
+      if (r.duplicate) flags += '<span class="flag" title="SKU present sur plusieurs lignes">doublon</span>';
+      if (r.missingWeeks && r.missingWeeks.length) {
+        flags += '<span class="flag" title="Semaines absentes du fichier : ' +
+                 escapeHtml(r.missingWeeks.join(', ')) + '">' +
+                 r.missingWeeks.length + ' sem. manquante(s)</span>';
+      }
+      if (r.invalidCells && r.invalidCells.length) {
+        flags += '<span class="flag" title="' + escapeHtml(r.invalidCells.join(', ')) +
+                 '">cellule illisible</span>';
+      }
+      var cycle = r.cycleStart ? (r.cycleStart + ' &rarr; ' + r.cycleEnd) : '-';
+      if (r.status === 'EXTENDED' && r.extensionEnd) {
+        cycle += '<br><span class="kv">rallonge jusqu\'a <b>' + r.extensionEnd + '</b></span>';
+      }
+      return '<tr>' +
+        '<td class="mono">' + escapeHtml(r.sku) + flags + '</td>' +
+        '<td>' + escapeHtml(r.productName || '-') + '</td>' +
+        '<td class="mono">' + escapeHtml(r.entryWeek || r.entryWeekRaw || '-') + '</td>' +
+        '<td class="mono">' + cycle + '</td>' +
+        '<td class="num">' + fmt(r.salesInitial) + '</td>' +
+        '<td class="num">' + fmt(r.salesTotal) + '</td>' +
+        '<td><span class="tag tag-' + r.status + '">' +
+            escapeHtml(STATUS_LABEL[r.status] || r.status) + '</span></td>' +
+        '<td class="wrap-cell">' + escapeHtml(r.reason || '') + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  document.getElementById('rowCount').textContent =
+    rows.length + ' ligne(s) affichee(s) sur ' + ANALYSIS.rows.length +
+    ' - arbitrage genere le ' + ANALYSIS.generatedAt;
+}
+
+function renderRules() {
+  var c = ANALYSIS.config;
+  var items = [
+    ['Ancrage temporel', 'Semaine d\'entree en stock lue dans le tracker, convertie en index de semaine ISO absolu. Aucun calcul en jours.'],
+    ['Fenetre initiale', c.evaluationWeeks + ' semaines pleines' +
+      (c.countEntryWeek ? ', semaine d\'entree incluse (We a We+' + (c.evaluationWeeks - 1) + ')'
+                        : ', a partir de la semaine suivante (We+1 a We+' + c.evaluationWeeks + ')')],
+    ['Seuil de delistage', 'Moins de ' + c.thresholdDiscontinue + ' ventes sur la fenetre initiale.'],
+    ['Seuil de maintien', c.thresholdKeep + ' ventes ou plus.'],
+    ['Rallonge', 'Entre ' + c.thresholdDiscontinue + ' et ' + c.thresholdKeep +
+      ' ventes : ' + c.extensionWeeks + ' semaines supplementaires.'],
+    ['Verdict de rallonge', 'Cumul total sur ' + (c.evaluationWeeks + c.extensionWeeks) +
+      ' semaines depuis l\'entree en stock. En dessous de ' + c.thresholdKeep + ', bascule en delistage.'],
+    ['Semaine en cours', c.onlyClosedWeeks
+      ? 'Ignoree pour rendre un verdict, car incomplete. Derniere semaine cloturee retenue : ' + ANALYSIS.lastClosedWeek + '.'
+      : 'Prise en compte telle quelle.']
+  ];
+  document.getElementById('ruleList').innerHTML = items.map(function (i) {
+    return '<dt>' + escapeHtml(i[0]) + '</dt><dd>' + escapeHtml(i[1]) + '</dd>';
+  }).join('');
+
+  document.getElementById('ruleNarrative').textContent =
+    'Un SKU entre en stock en semaine We reste en statut "cycle en cours" tant que ' +
+    'la semaine We+' + (ANALYSIS.config.evaluationWeeks - 1) + ' n\'est pas cloturee. ' +
+    'Le premier verdict tombe alors : sous ' + ANALYSIS.config.thresholdDiscontinue +
+    ' ventes il part en delistage, au-dessus de ' + ANALYSIS.config.thresholdKeep +
+    ' il est maintenu, et entre les deux il obtient ' + ANALYSIS.config.extensionWeeks +
+    ' semaines de plus. A l\'issue de cette rallonge, seul le cumul total des ' +
+    (ANALYSIS.config.evaluationWeeks + ANALYSIS.config.extensionWeeks) +
+    ' semaines compte : il doit atteindre ' + ANALYSIS.config.thresholdKeep +
+    ', faute de quoi le produit bascule a son tour en delistage.';
+
+  document.getElementById('colDiag').innerHTML = ANALYSIS.columnDiagnostics.map(function (d) {
+    return '<tr><td>' + escapeHtml(d.label) + '</td>' +
+      '<td class="mono">' + (d.ok ? '<span class="ok-dot">' + d.column + '</span>'
+                                  : '<span class="bad-dot">absente</span>') + '</td>' +
+      '<td>' + escapeHtml(d.header || '-') + '</td>' +
+      '<td class="kv">' + escapeHtml(d.method) + '</td></tr>';
+  }).join('');
+
+  document.getElementById('weekDiag').innerHTML = ANALYSIS.weekColumns.map(function (w) {
+    return '<tr><td class="mono">' + escapeHtml(w.letter) + '</td>' +
+      '<td>' + escapeHtml(w.header) + '</td>' +
+      '<td class="mono">' + escapeHtml(w.week) + '</td>' +
+      '<td class="kv">' + (w.yearInferred ? 'deduite' : 'explicite') + '</td></tr>';
+  }).join('');
+}
+
+/* ==========================================================================
+   Structure du fichier
+   ========================================================================== */
+function loadStructure() {
+  var btn = document.getElementById('btnStructure');
+  btn.disabled = true;
+  document.getElementById('structureOut').innerHTML =
+    '<div class="loading"><div class="spinner"></div>Lecture de tous les onglets visibles...</div>';
+
+  google.script.run
+    .withSuccessHandler(function (res) {
+      btn.disabled = false;
+      if (!res || !res.ok) {
+        document.getElementById('structureOut').innerHTML =
+          '<div class="error"><b>Lecture impossible.</b>' +
+          escapeHtml(res ? res.error : 'Reponse vide.') + '</div>';
+        return;
+      }
+      document.getElementById('structureOut').innerHTML = res.sheets.map(renderSheet).join('');
+    })
+    .withFailureHandler(function (err) {
+      btn.disabled = false;
+      document.getElementById('structureOut').innerHTML =
+        '<div class="error"><b>Lecture impossible.</b>' +
+        escapeHtml(err.message || String(err)) + '</div>';
+    })
+    .getStructure();
+}
+
+function renderSheet(s) {
+  var head = '<div class="card"><h2>' + escapeHtml(s.name) +
+    (s.isTarget ? ' <span class="tag tag-KEPT">onglet analyse</span>' : '') + '</h2>' +
+    '<p class="kv">gid <b>' + s.gid + '</b> &middot; ' + s.rows + ' lignes &middot; ' +
+    s.columns + ' colonnes &middot; en-tete detecte ligne <b>' + s.headerRow + '</b>' +
+    (s.frozenRows ? ' &middot; ' + s.frozenRows + ' ligne(s) figee(s)' : '') + '</p>';
+
+  if (s.empty) return head + '<p class="kv">Onglet vide.</p></div>';
+
+  var body = '<div class="table-scroll"><table><thead><tr>' +
+    '<th>Col.</th><th>En-tete brut</th><th>Libelle normalise</th><th>Type</th>' +
+    '<th>Exemples</th><th>Formule</th><th>Validation</th><th>Semaine</th>' +
+    '</tr></thead><tbody>' +
+    s.columnsDetail.map(function (c) {
+      return '<tr>' +
+        '<td class="mono">' + c.letter + '</td>' +
+        '<td>' + escapeHtml(c.rawHeader) + '</td>' +
+        '<td class="kv">' + escapeHtml(c.normalizedHeader) + '</td>' +
+        '<td class="kv">' + escapeHtml(c.type) + '</td>' +
+        '<td class="kv">' + escapeHtml(c.samples.join(' | ')) + '</td>' +
+        '<td>' + (c.hasFormula ? 'oui' : '') + '</td>' +
+        '<td>' + (c.hasValidation ? 'oui' : '') + '</td>' +
+        '<td class="mono">' + escapeHtml(c.parsedWeek) + '</td>' +
+      '</tr>';
+    }).join('') + '</tbody></table></div></div>';
+
+  return head + body;
+}
+
+/* ==========================================================================
+   Exports CSV (telechargement cote client)
+   ========================================================================== */
+function exportCsv(kind) {
+  var buttons = { discontinued: 'btnCsvDisc', extended: 'btnCsvExt', full: 'btnCsvFull' };
+  var btn = document.getElementById(buttons[kind]);
+  var label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Generation...';
+
+  var done = function (res) {
+    btn.disabled = false;
+    btn.textContent = label;
+    if (!res || !res.ok) { alert('Export impossible : ' + (res ? res.error : 'reponse vide')); return; }
+    if (!res.rowCount) { alert('Aucune ligne a exporter pour ce filtre.'); return; }
+    downloadCsv(res.filename, res.content);
+  };
+  var fail = function (err) {
+    btn.disabled = false;
+    btn.textContent = label;
+    alert('Export impossible : ' + (err.message || String(err)));
+  };
+
+  var runner = google.script.run.withSuccessHandler(done).withFailureHandler(fail);
+  if (kind === 'discontinued') runner.buildDiscontinuedCsv();
+  else if (kind === 'extended') runner.buildExtendedCsv();
+  else runner.buildFullCsv();
+}
+
+function downloadCsv(filename, content) {
+  var blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+}
+
+/* ==========================================================================
+   Helpers
+   ========================================================================== */
+function escapeHtml(value) {
+  return String(value === null || value === undefined ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function fmt(n) {
+  if (n === null || n === undefined || n === '') return '-';
+  return String(n);
+}
+
+loadAnalysis();
+</script>
