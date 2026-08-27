@@ -147,6 +147,43 @@ var CONFIG = {
     }
   },
 
+  /* --- Deploiement Google Workspace (compte pro) ------------------------ */
+  //
+  // Bloc a ajuster une seule fois, au moment de publier l'application sur le
+  // compte professionnel. Rien d'autre dans le code ne depend de ces valeurs.
+
+  DEPLOYMENT: {
+
+    // Compte qui heberge le projet Apps Script et execute les appels au
+    // Sheet. Purement informatif : sert aux messages de diagnostic et a
+    // l'affichage dans l'interface, pour reperer immediatement une execution
+    // lancee depuis le mauvais compte.
+    OWNER_EMAIL: 'cheriff.ouattara@glovoapp.com',
+
+    // Fuseau utilise pour horodater les analyses et les noms de fichiers
+    // exportes. Renseigne ici plutot que laisse au parametrage du projet
+    // Apps Script, qui est souvent reste sur le fuseau par defaut du compte.
+    // Vide = fuseau du projet Apps Script.
+    TIMEZONE: 'Africa/Abidjan',
+
+    // Filtrage applicatif des utilisateurs autorises a ouvrir la Web App.
+    // Il vient EN PLUS du controle d'acces de Google, pas a sa place : il
+    // protege le cas ou l'application est publiee avec l'acces "Toute
+    // personne disposant du lien".
+    //
+    //   ALLOWED_DOMAINS : domaines autorises, sans le @
+    //   ALLOWED_USERS   : adresses autorisees a titre individuel
+    //
+    // Laisser les DEUX listes vides desactive completement le filtrage.
+    ALLOWED_DOMAINS: ['glovoapp.com'],
+    ALLOWED_USERS: [],
+
+    // Nom du menu ajoute dans le Sheet quand le script y est lie.
+    // Vide = aucun menu.
+    MENU_NAME: 'Glovo Tracker'
+  },
+
+
   // Colonnes a exclure d'office de la detection des semaines de ventes,
   // meme si leur en-tete ressemble a un libelle de semaine.
   WEEK_COLUMN_BLACKLIST: ['TOTAL', 'CUMUL', 'SOMME', 'MOYENNE', 'AVERAGE',
@@ -160,10 +197,23 @@ var CONFIG = {
  * ========================================================================== */
 
 /**
- * Sert l'interface. Deployer en Web App (Deployer > Nouveau deploiement >
- * Application Web), executee "en tant que moi", accessible selon le besoin.
+ * Sert l'interface de la Web App.
+ *
+ * Deploiement recommande sur le compte professionnel :
+ *   Deployer > Nouveau deploiement > Application Web
+ *   Executer en tant que : moi (cf. CONFIG.DEPLOYMENT.OWNER_EMAIL)
+ *   Qui a acces : toute personne de l'organisation glovoapp.com
+ *
+ * Si la politique du domaine impose l'acces "Toute personne disposant du
+ * lien", le filtrage applicatif de checkAccess() prend le relais.
  */
 function doGet() {
+  var access = checkAccess();
+  if (!access.allowed) {
+    return HtmlService.createHtmlOutput(deniedHtml_(access))
+      .setTitle('Acces refuse')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
   return HtmlService.createTemplateFromFile('Index')
     .evaluate()
     .setTitle('Glovo CI - New Product Tracker')
@@ -171,10 +221,196 @@ function doGet() {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+/**
+ * Menu ajoute dans le Sheet quand le script y est lie. Permet aux
+ * utilisateurs du tracker d'ouvrir l'arbitrage sans passer par l'URL de la
+ * Web App. Sans effet si le script est deploye en projet autonome.
+ */
+function onOpen() {
+  if (!CONFIG.DEPLOYMENT.MENU_NAME) return;
+  try {
+    SpreadsheetApp.getUi()
+      .createMenu(CONFIG.DEPLOYMENT.MENU_NAME)
+      .addItem('Ouvrir l\'arbitrage', 'openDialog')
+      .addSeparator()
+      .addItem('Verifier mon acces', 'showAccessToast')
+      .addToUi();
+  } catch (e) {
+    // Projet autonome, ou execution sans interface : aucun menu a installer.
+  }
+}
+
+/** Ouvre l'interface dans une fenetre modale, depuis le menu du Sheet. */
+function openDialog() {
+  var access = checkAccess();
+  var html = access.allowed
+    ? HtmlService.createTemplateFromFile('Index').evaluate()
+    : HtmlService.createHtmlOutput(deniedHtml_(access));
+  SpreadsheetApp.getUi().showModalDialog(
+    html.setWidth(1400).setHeight(860), 'New Product Tracker - Arbitrage');
+}
+
+/** Affiche le compte courant dans un toast du Sheet. */
+function showAccessToast() {
+  var a = checkAccess();
+  SpreadsheetApp.getActiveSpreadsheet().toast(
+    'Compte connecte : ' + (a.viewer || 'inconnu') +
+    ' | execution : ' + (a.effective || 'inconnu') +
+    ' | ' + (a.allowed ? 'acces autorise' : 'acces refuse'),
+    CONFIG.DEPLOYMENT.MENU_NAME || 'Acces', 8);
+}
+
+
+/* ==========================================================================
+ * 2 bis. CONTROLE D'ACCES ET DIAGNOSTIC DE COMPTE
+ * ========================================================================== */
+
+/**
+ * Determine si l'utilisateur courant a le droit d'ouvrir l'application.
+ *
+ *   viewer    : compte qui consulte la page (vide si Google ne le transmet
+ *               pas, ce qui arrive avec un acces public non authentifie)
+ *   effective : compte au nom duquel le script s'execute et lit le Sheet
+ *
+ * Retourne { allowed, viewer, effective, reason, filtering }.
+ */
+function checkAccess() {
+  var viewer = '';
+  var effective = '';
+  try { viewer = String(Session.getActiveUser().getEmail() || ''); } catch (e) {}
+  try { effective = String(Session.getEffectiveUser().getEmail() || ''); } catch (e) {}
+
+  var domains = (CONFIG.DEPLOYMENT.ALLOWED_DOMAINS || [])
+    .map(function (d) { return String(d).toLowerCase().replace(/^@/, ''); })
+    .filter(String);
+  var users = (CONFIG.DEPLOYMENT.ALLOWED_USERS || [])
+    .map(function (u) { return String(u).toLowerCase(); })
+    .filter(String);
+
+  if (!domains.length && !users.length) {
+    return { allowed: true, viewer: viewer, effective: effective,
+             filtering: false,
+             reason: 'Filtrage applicatif desactive. Seul le parametre ' +
+                     '"Qui a acces" du deploiement Google s\'applique.' };
+  }
+
+  if (!viewer) {
+    return { allowed: false, viewer: '', effective: effective, filtering: true,
+             reason: 'Google ne transmet pas l\'identite de l\'utilisateur a ' +
+                     'l\'application. Cela arrive quand le deploiement est ' +
+                     'publie en acces anonyme. Republie l\'application avec ' +
+                     '"Qui a acces : toute personne de glovoapp.com", ou vide ' +
+                     'CONFIG.DEPLOYMENT.ALLOWED_DOMAINS et ALLOWED_USERS pour ' +
+                     'desactiver ce filtrage.' };
+  }
+
+  var lower = viewer.toLowerCase();
+  var domain = lower.indexOf('@') === -1 ? '' : lower.split('@')[1];
+
+  if (users.indexOf(lower) !== -1 || domains.indexOf(domain) !== -1) {
+    return { allowed: true, viewer: viewer, effective: effective,
+             filtering: true, reason: 'Acces autorise.' };
+  }
+
+  return { allowed: false, viewer: viewer, effective: effective, filtering: true,
+           reason: 'Le compte ' + viewer + ' n\'est pas autorise. Domaines ' +
+                   'admis : ' + (domains.join(', ') || 'aucun') +
+                   (users.length ? '. Comptes admis : ' + users.join(', ') : '') + '.' };
+}
+
+/** Page servie a un utilisateur non autorise. */
+function deniedHtml_(access) {
+  var esc = function (v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  };
+  return '<!DOCTYPE html><meta charset="utf-8">' +
+    '<div style="font:15px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,' +
+    'Arial,sans-serif;color:#16211F;max-width:620px;margin:70px auto;padding:0 24px">' +
+    '<div style="width:44px;height:44px;border-radius:12px;background:#FFC244;' +
+    'display:flex;align-items:center;justify-content:center;font-weight:800;' +
+    'font-size:19px;margin-bottom:20px">G</div>' +
+    '<h1 style="font-size:21px;margin:0 0 10px">Acces refuse</h1>' +
+    '<p style="color:#6B7B78;margin:0 0 18px">' + esc(access.reason) + '</p>' +
+    '<div style="background:#F5F8F7;border:1px solid #E2E9E7;border-radius:10px;' +
+    'padding:14px 16px;font-size:13px;color:#6B7B78">' +
+    'Compte connecte : <b style="color:#16211F">' + esc(access.viewer || 'non transmis') + '</b><br>' +
+    'Execution du script : <b style="color:#16211F">' + esc(access.effective || 'inconnu') + '</b><br>' +
+    'Proprietaire attendu : <b style="color:#16211F">' +
+    esc(CONFIG.DEPLOYMENT.OWNER_EMAIL || 'non renseigne') + '</b>' +
+    '</div></div>';
+}
+
+/**
+ * Diagnostic complet de deploiement, a executer depuis l'editeur Apps Script
+ * apres avoir installe le projet sur le compte professionnel. Verifie dans
+ * l'ordre : le compte d'execution, le fuseau, l'acces au classeur, la
+ * resolution des colonnes.
+ */
+function checkDeployment() {
+  var a = checkAccess();
+  Logger.log('Compte d\'execution      : %s', a.effective || 'inconnu');
+  Logger.log('Compte consultant       : %s', a.viewer || 'non transmis (normal depuis l\'editeur)');
+  Logger.log('Proprietaire attendu    : %s', CONFIG.DEPLOYMENT.OWNER_EMAIL || 'non renseigne');
+  Logger.log('Filtrage applicatif     : %s', a.filtering ? 'actif' : 'desactive');
+  Logger.log('Fuseau utilise          : %s', timezone_());
+
+  if (CONFIG.DEPLOYMENT.OWNER_EMAIL && a.effective &&
+      a.effective.toLowerCase() !== String(CONFIG.DEPLOYMENT.OWNER_EMAIL).toLowerCase()) {
+    Logger.log('ATTENTION : le script s\'execute sous %s alors que le compte ' +
+               'attendu est %s. Reinstalle le projet sur le bon compte, sinon ' +
+               'les lectures du Sheet se feront avec les mauvais droits.',
+               a.effective, CONFIG.DEPLOYMENT.OWNER_EMAIL);
+  }
+
+  try {
+    var ss = openSpreadsheet_();
+    Logger.log('Classeur accessible     : %s', ss.getName());
+    var sheet = resolveSheet_(ss);
+    Logger.log('Onglet resolu           : %s (gid %s)', sheet.getName(), sheet.getSheetId());
+  } catch (e) {
+    Logger.log('ECHEC d\'acces au classeur : %s', e.message);
+    return;
+  }
+
+  try {
+    testColumnResolution();
+  } catch (e) {
+    Logger.log('ECHEC de resolution des colonnes : %s', e.message);
+  }
+}
+
+/** Informations de session renvoyees a l'interface. */
+function getSession() {
+  var a = checkAccess();
+  return {
+    viewer: a.viewer,
+    effective: a.effective,
+    owner: CONFIG.DEPLOYMENT.OWNER_EMAIL || '',
+    timezone: timezone_(),
+    filtering: a.filtering,
+    ownerMismatch: !!(CONFIG.DEPLOYMENT.OWNER_EMAIL && a.effective &&
+      a.effective.toLowerCase() !== String(CONFIG.DEPLOYMENT.OWNER_EMAIL).toLowerCase())
+  };
+}
+
 
 /* ==========================================================================
  * 3. UTILITAIRES GENERAUX
  * ========================================================================== */
+
+/**
+ * Fuseau horaire a utiliser pour tout horodatage. Prend CONFIG en priorite,
+ * sinon celui du projet Apps Script. Evite qu'un projet cree sur un compte
+ * dont le fuseau par defaut est reste sur Europe/Madrid date les exports
+ * avec un decalage.
+ */
+function timezone_() {
+  if (CONFIG.DEPLOYMENT && CONFIG.DEPLOYMENT.TIMEZONE) {
+    return CONFIG.DEPLOYMENT.TIMEZONE;
+  }
+  return Session.getScriptTimeZone();
+}
 
 /**
  * Normalise un libelle pour comparaison : sans accents, majuscules,
@@ -319,7 +555,7 @@ function parseWeek_(rawValue, defaultYear) {
       ok: true, year: iso.year, week: iso.week, hasYear: true,
       absIndex: weekAbsIndex_(iso.year, iso.week),
       canonical: formatWeek_(iso.year, iso.week),
-      raw: Utilities.formatDate(raw, Session.getScriptTimeZone(), 'yyyy-MM-dd')
+      raw: Utilities.formatDate(raw, timezone_(), 'yyyy-MM-dd')
     };
   }
 
@@ -429,10 +665,17 @@ function openSpreadsheet_() {
     try {
       return SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
     } catch (e) {
+      var runningAs = '';
+      try { runningAs = Session.getEffectiveUser().getEmail() || ''; } catch (ignored) {}
       throw new Error(
         'Impossible d\'ouvrir le classeur ' + CONFIG.SPREADSHEET_ID + '. ' +
-        'Verifie l\'ID dans CONFIG.SPREADSHEET_ID et les droits d\'acces du ' +
-        'compte qui execute le script. Detail : ' + e.message);
+        'Le script s\'execute sous ' + (runningAs || 'un compte inconnu') +
+        (CONFIG.DEPLOYMENT.OWNER_EMAIL
+          ? ' alors que le compte attendu est ' + CONFIG.DEPLOYMENT.OWNER_EMAIL
+          : '') + '. Trois causes possibles : le fichier n\'est pas partage ' +
+        'avec ce compte, l\'ID de CONFIG.SPREADSHEET_ID est errone, ou le ' +
+        'fichier se trouve sur un Drive partage auquel ce compte n\'a pas ' +
+        'ete ajoute. Detail Google : ' + e.message);
     }
   }
   var active = SpreadsheetApp.getActiveSpreadsheet();
@@ -961,7 +1204,7 @@ function getAnalysis() {
 
     return {
       ok: true,
-      generatedAt: Utilities.formatDate(new Date(), Session.getScriptTimeZone(),
+      generatedAt: Utilities.formatDate(new Date(), timezone_(),
                                         'dd/MM/yyyy HH:mm'),
       currentWeek: current.canonical,
       lastClosedWeek: labelOfIndex_(CONFIG.ONLY_CLOSED_WEEKS ? currentIndex - 1 : currentIndex),
