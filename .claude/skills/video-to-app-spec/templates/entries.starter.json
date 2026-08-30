@@ -1,0 +1,128 @@
+[
+  {
+    "type": "decision",
+    "at": "00:00:00",
+    "speaker": "",
+    "statement": "",
+    "quote": "",
+    "source": "transcript",
+    "status": "decided",
+    "confidence": "high",
+    "epic": ""
+  },
+  {
+    "type": "actor",
+    "at": "00:00:00",
+    "statement": "",
+    "quote": "",
+    "source": "transcript",
+    "status": "decided"
+  },
+  {
+    "type": "constraint",
+    "at": "00:00:00",
+    "statement": "",
+    "quote": "",
+    "source": "transcript",
+    "status": "decided"
+  },
+  {
+    "type": "pain",
+    "at": "00:00:00",
+    "statement": "",
+    "quote": "",
+    "source": "transcript",
+    "status": "decided"
+  },
+  {
+    "type": "screen",
+    "at": "00:00:00",
+    "statement": "",
+    "source": "ocr",
+    "status": "decided",
+    "frame": "frames/",
+    "epic": ""
+  },
+  {
+    "type": "field",
+    "at": "00:00:00",
+    "parent": "SCR-001",
+    "statement": "",
+    "notes": "type | contrainte",
+    "source": "ocr",
+    "status": "decided"
+  },
+  {
+    "type": "status",
+    "at": "00:00:00",
+    "statement": "",
+    "source": "transcript",
+    "status": "decided"
+  },
+  {
+    "type": "transition",
+    "at": "00:00:00",
+    "statement": "",
+    "source": "transcript",
+    "status": "decided"
+  },
+  {
+    "type": "rule",
+    "at": "00:00:00",
+    "speaker": "",
+    "statement": "",
+    "quote": "",
+    "source": "transcript",
+    "status": "decided",
+    "confidence": "high"
+  },
+  {
+    "type": "entity",
+    "at": "00:00:00",
+    "statement": "",
+    "quote": "",
+    "source": "transcript",
+    "status": "decided"
+  },
+  {
+    "type": "attribute",
+    "at": "00:00:00",
+    "parent": "ENT-001",
+    "statement": "",
+    "notes": "",
+    "quote": "",
+    "source": "transcript",
+    "status": "decided"
+  },
+  {
+    "type": "relation",
+    "at": "00:00:00",
+    "statement": "",
+    "quote": "",
+    "source": "transcript",
+    "status": "decided"
+  },
+  {
+    "type": "story",
+    "at": "00:00:00",
+    "statement": "En tant que  je veux  pour ",
+    "quote": "",
+    "source": "transcript",
+    "status": "decided",
+    "priority": "P1",
+    "mvp": true,
+    "epic": "",
+    "acceptance": [
+      ""
+    ]
+  },
+  {
+    "type": "open",
+    "at": "00:00:00",
+    "speaker": "",
+    "statement": "",
+    "quote": "",
+    "source": "transcript",
+    "status": "open"
+  }
+]

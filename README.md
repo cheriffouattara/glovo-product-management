@@ -33,3 +33,14 @@ glovo-render/
 └── public/
     └── index.html   ← The complete tool (all-in-one HTML)
 ```
+
+## Skills Claude Code
+
+Le dossier `.claude/skills/` contient les skills utilisées avec ce dépôt.
+
+- `video-to-app-spec` : transforme un enregistrement vidéo (réunion de cadrage, atelier de
+  recueil de besoin, démonstration d'un outil à refondre) en spécification exploitable :
+  échanges horodatés, besoin consolidé, spec fonctionnelle avec écrans et règles de gestion,
+  modèle de données, backlog en user stories, zones d'ombre à trancher. Elle part de la
+  sortie de la skill `video-reader`, qui lit la vidéo image par image et transcrit l'audio.
+  Voir `.claude/skills/video-to-app-spec/SKILL.md`.
